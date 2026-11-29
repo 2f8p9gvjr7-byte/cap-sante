@@ -68,6 +68,12 @@ nav button.on{background:var(--teal-l);color:var(--teal);font-weight:700;box-sha
 .verdict .ic{font-size:24px;line-height:1}
 details.actrub summary::-webkit-details-marker{display:none}
 .saipli{margin:0 0 12px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mtile{border:0;border-radius:18px;padding:12px;min-height:138px;color:#fff;display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;cursor:pointer}
+.mtile .mh{display:flex;align-items:center;gap:6px;font-weight:800;font-size:17px;text-shadow:0 1px 2px #0005}
+.mtile .mh span{font-size:24px}
+.mtile .ml{flex:1;font-size:14px;line-height:1.3;background:#0d173066;border-radius:10px;padding:6px 8px;width:100%;box-sizing:border-box}
+.mtile .mk{font-weight:800;font-size:18px;text-shadow:0 1px 2px #0005}
 .saipli>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
 .saipli>summary::-webkit-details-marker{display:none}
 .saipli[open]>summary{border-color:var(--teal);margin-bottom:8px}
@@ -110,6 +116,8 @@ th:first-child,td:first-child{text-align:left}
 #ov .top{display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:var(--card2);border-bottom:1px solid var(--line)}
 #ov .top input{flex:1;padding:11px 12px;border-radius:12px;border:1px solid var(--line);font-size:17px;background:var(--bg)}
 #ov .top button{border:0;background:none;color:var(--teal);font-size:17px;padding:8px 4px}
+#ov .top button.bk{background:var(--teal);color:#0d1730;font-weight:800;border-radius:999px;padding:8px 14px}
+.fini{display:block;width:100%;margin:16px 0 calc(env(safe-area-inset-bottom) + 20px);background:var(--teal);color:#0d1730;border:0;border-radius:16px;padding:15px;font:inherit;font-size:18px;font-weight:800}
 #ov .body{flex:1;overflow:auto;padding:4px 12px calc(env(safe-area-inset-bottom) + 20px)}
 #ov .cat{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
 .qty{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0}
@@ -1004,12 +1012,14 @@ function openSection(k){
   if(k==="act" && !(ovRefresh && ovRefresh.k===k)) ACTO = "";   // la liste des rubriques s’ouvre fermée (mais reste ouverte après un ajout)
   const x = day(cur), sec = SECTIONS[k], y = ov.querySelector(".body") ? ov.querySelector(".body").scrollTop : 0;
   document.body.style.overflow = "hidden";
-  ov.innerHTML = `<div class="top"><button id="ovx">‹ Saisie</button><b style="flex:1;text-align:center">${sec.titre}</b><span style="width:60px"></span></div>
-    <div class="body"><div style="margin-top:12px">${sec.html(x).replace(/<h2>[^<]*<\/h2>/,"")}</div></div>`;
+  ov.innerHTML = `<div class="top"><button id="ovx" class="bk">‹ Retour</button><b style="flex:1;text-align:center">${sec.titre}</b><span style="width:70px"></span></div>
+    <div class="body"><div style="margin-top:12px">${sec.html(x).replace(/<h2>[^<]*<\/h2>/,"")}</div>
+    <button class="fini" data-fini="1">✓ Terminé · retour à la saisie</button></div>`;
   ov.classList.add("on");
   if(ovRefresh && ovRefresh.k===k) ov.querySelector(".body").scrollTop = y;
   ovRefresh = () => openSection(k); ovRefresh.k = k;
   document.getElementById("ovx").onclick = () => { closeOv(); render(); };
+  ov.querySelectorAll("[data-fini]").forEach(b => b.onclick = () => { closeOv(); render(); });
   bindDay(ov);
   if(k==="eau") bindBoissons(ov);
   const sq = ov.querySelector("#showQuick"); if(sq) sq.onclick = () => { quickOpen = !quickOpen; openSection(k); };
@@ -1243,11 +1253,13 @@ function choixHabituels(m){
 function openMeal(m){
   const x = day(cur), b = BULLES[m], mt = totals(x, m), n = (x.j[m]||[]).length;
   document.body.style.overflow = "hidden";
-  ov.innerHTML = `<div class="top"><button id="ovx">‹ Saisie</button><b style="flex:1;text-align:center">${MEALS.find(z=>z[0]===m)[1]}</b><span style="width:60px;text-align:right" class="muted">${n?Math.round(mt.kcal)+" kcal":""}</span></div>
+  ov.innerHTML = `<div class="top"><button id="ovx" class="bk">‹ Retour</button><b style="flex:1;text-align:center">${MEALS.find(z=>z[0]===m)[1]}</b><span style="width:70px;text-align:right" class="muted">${n?Math.round(mt.kcal)+" kcal":""}</span></div>
     <div class="body"><div class="card meal" style="margin-top:12px">${mealHTML(x, m)}</div>
-    <div class="tip">🛡️ <b>Ajoutez les aliments dans l’ordre où vous les mangez.</b> Les légumes puis les protéines mangés <b>avant</b> le sucré ralentissent l’arrivée du sucre dans le sang. Pour changer l’ordre, <b>appuyez longuement</b> sur un aliment puis faites-le glisser. Touchez-le simplement pour changer la quantité, le remplacer ou le supprimer.</div></div>`;
+    <div class="tip">🛡️ <b>Ajoutez les aliments dans l’ordre où vous les mangez.</b> Les légumes puis les protéines mangés <b>avant</b> le sucré ralentissent l’arrivée du sucre dans le sang. Pour changer l’ordre, <b>appuyez longuement</b> sur un aliment puis faites-le glisser. Touchez-le simplement pour changer la quantité, le remplacer ou le supprimer.</div>
+    <button class="fini" data-fini="1">✓ Terminé · retour à la saisie</button></div>`;
   ov.classList.add("on");
   document.getElementById("ovx").onclick = () => { closeOv(); render(); };
+  ov.querySelectorAll("[data-fini]").forEach(b => b.onclick = () => { closeOv(); render(); });
   bindMeal(ov);
 }
 /* Lignes du total : d'où vient chaque nutriment */
@@ -1267,7 +1279,7 @@ function openNutri(k){
   const dec = d.dec || (k==="sel"?1:0);
   const depasse = !d.obj && tot>lim;
   document.body.style.overflow = "hidden";
-  ov.innerHTML = `<div class="top"><button id="ovx">‹ Retour</button><b style="flex:1;text-align:center">${d.l.replace(" (objectif)","")}</b><span style="width:60px"></span></div>
+  ov.innerHTML = `<div class="top"><button id="ovx" class="bk">‹ Retour</button><b style="flex:1;text-align:center">${d.l.replace(" (objectif)","")}</b><span style="width:60px"></span></div>
   <div class="body"><div class="card" style="margin-top:12px">
     <div class="row"><div class="lbl"><b>Total de la journée</b><small>${d.obj?"objectif":"maximum conseillé"} : ${fmt(lim,dec)} ${d.u}</small></div>
       <b style="font-size:20px;color:${depasse?"var(--bad)":d.obj&&tot>=lim?"var(--good)":"var(--ink)"}">${fmt(tot,dec)} ${d.u}</b></div>
@@ -1334,7 +1346,11 @@ function rRepas(){
     const items = (x.j[m]||[]).filter(it=>FOODS[it.f]), mt = totals(x, m);
     const noms = items.map(it => FOODS[it.f].n.replace(/ \(.*\)$/,"").replace(/ \/.*$/,"").replace(/ – .*$/,""));
     const resume = noms.length ? `<span>${esc(noms.slice(0,5).join(", ")) + (noms.length>5 ? "…" : "")}</span><span class="k">${Math.round(mt.kcal)} kcal</span>` : "";
-    return rond("m:"+m, BULLES[m], resume, "Rien de noté · touchez pour ajouter");
+    const b = BULLES[m];
+    return `<button class="mtile" data-meal="${m}" style="background:${b.g}">
+      <span class="mh"><span>${b.ico}</span>${b.nom}</span>
+      <span class="ml">${noms.length ? esc(noms.slice(0,4).join(", ")) + (noms.length>4?"…":"") : "<i>+ Ajouter</i>"}</span>
+      <span class="mk">${noms.length ? Math.round(mt.kcal)+" kcal" : "—"}</span></button>`;
   }).join("");
   const km = (x.marches||[]).reduce((t,w)=>t+walkKm(w),0), mn = (x.marches||[]).reduce((t,w)=>t+walkMin(w),0);
   const actTxt = [mn ? "Marche "+(km?fmt(km,1)+" km · ":"")+mn+" min" : "", x.piscine ? "Piscine "+x.piscine+" min" : "", x.autre ? "Autre "+x.autre+" min" : "",
@@ -1357,7 +1373,7 @@ function rRepas(){
   </details>`;
   app.innerHTML = `
   ${dateBar()}
-  ${pli("r","🍽️ Repas", resRepas, `<div class="repasfond">${repas}</div>
+  ${pli("r","🍽️ Repas", resRepas, `<div class="mgrid">${repas}</div>
     <button class="add" data-sec="quick" style="background:var(--card2);margin-top:8px">⚡ Pas le temps de détailler ? Liste rapide</button>`)}
   ${pli("q","☀️ Au quotidien", resQuot, `
   <div class="repasfond">
@@ -1492,7 +1508,7 @@ function fetchOFF(code){
 }
 function openScan(meal){
   document.body.style.overflow = "hidden";
-  ov.innerHTML = `<div class="top"><button id="ovb">‹ Retour</button><b style="flex:1;text-align:center">Scanner un code-barres</b><span style="width:60px"></span></div>
+  ov.innerHTML = `<div class="top"><button id="ovb" class="bk">‹ Retour</button><b style="flex:1;text-align:center">Scanner un code-barres</b><span style="width:60px"></span></div>
   <div class="body"><div class="card" style="margin-top:12px">
     <p style="margin-top:0">Prenez une photo <b>nette</b> du code-barres, bien à plat et éclairé, en remplissant l’écran.</p>
     <label class="btn" style="display:block;text-align:center">📷 Prendre la photo du code-barres<input id="scanIn" type="file" accept="image/*" capture="environment" style="display:none"></label>
@@ -2233,7 +2249,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 76</p>`;
+  <p class="muted" style="text-align:center">Version 77</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
