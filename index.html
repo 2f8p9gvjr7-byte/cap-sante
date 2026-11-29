@@ -1298,6 +1298,13 @@ function openNutri(k){
 const BULLES2 = {act:{ico:"🚶", nom:"Activité", g:"linear-gradient(160deg,#8a6cf0,#b9a3f8)"},
                  eau:{ico:"🥤", nom:"Boissons", g:"linear-gradient(160deg,#1fb8dc,#71dcef)"},
                  med:{ico:"💊", nom:"Médicaments", g:"linear-gradient(160deg,#e0609f,#f29cc6)"}};
+/* tuile carrée « Au quotidien », même style que les repas */
+function tuile(k, b, texte, bas, large){
+  return `<button class="mtile" data-sec="${k}" style="background:${b.g}${large?";grid-column:1 / -1;min-height:auto":""}">
+    <span class="mh"><span>${b.ico}</span>${b.nom}</span>
+    <span class="ml">${texte || "<i>+ Ajouter</i>"}</span>
+    ${large ? "" : `<span class="mk">${bas || "—"}</span>`}</button>`;
+}
 /* ---------- Bas de la page Saisie : mini-scores, petit pas, raccourcis ---------- */
 function miniScores(x){
   if(!hasData(D[cur])) return "";
@@ -1377,10 +1384,10 @@ function rRepas(){
   ${pli("r","🍽️ Repas", resRepas, `<div class="mgrid">${repas}</div>
     <button class="add" data-sec="quick" style="background:var(--card2);margin-top:8px">⚡ Pas le temps de détailler ? Liste rapide</button>`)}
   ${pli("q","☀️ Au quotidien", resQuot, `
-  <div class="repasfond">
-    ${rond("act", BULLES2.act, actTxt.length ? actTxt.map(t=>`<span>${esc(t)}</span>`).join("") : "", "Rien de noté · touchez pour ajouter une marche")}
-    ${rond("eau", BULLES2.eau, ml ? `<span>${fmt(ml,0)} / ${fmt(S.eau,0)} ml</span><span class="k" style="color:${ml>=S.eau?"var(--good)":"var(--warn)"}">${Math.round(ml/S.eau*100)} % de l’objectif</span>` : "", "Pas encore notée")}
-    ${rond("med", BULLES2.med, medTxt.length ? `<span>${esc(medTxt.join(", "))}</span>` : "", "Rien de noté")}
+  <div class="mgrid">
+    ${tuile("act", BULLES2.act, actTxt.length ? actTxt.map(esc).join("<br>") : "", actTxt.length ? (((x.marches||[]).reduce((t,w)=>t+walkMin(w),0)+x.piscine+x.autre+sportMin(x))+" min") : "")}
+    ${tuile("eau", BULLES2.eau, ml ? fmt(ml,0)+" / "+fmt(S.eau,0)+" ml" : "", ml ? Math.round(ml/S.eau*100)+" %"+(ml>=S.eau?" ✅":"") : "")}
+    ${tuile("med", BULLES2.med, medTxt.length ? esc(medTxt.join(", ")) : "", "", true)}
   </div>`)}
   ${miniScores(x)}
   ${petitPas(x)}
@@ -2250,7 +2257,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 79</p>`;
+  <p class="muted" style="text-align:center">Version 80</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
