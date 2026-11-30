@@ -1828,17 +1828,33 @@ function factorList(list){
        ;
 }
 
+/* Avant 21 h : la journée en cours face à la moyenne de la semaine, pour corriger à temps */
+function enCoursSemaine(a){
+  const auj = today(), x = D[auj];
+  if(new Date().getHours() >= 21 || !a || !hasData(x)) return "";
+  const r = score(day(auj)), bas = Object.keys(AXES).filter(k => a[k] && r[k] < a[k]-5);
+  const conseil = bas.includes("sucre") ? "une marche de 10 minutes après le prochain repas fera remonter la glycémie."
+                : bas.includes("chol") ? "pour la suite, plutôt poisson, légumes, fruits ou yaourt nature."
+                : bas.includes("reins") ? "pensez à boire et à ne pas trop saler la suite."
+                : "";
+  return `<div class="verdict flat" style="border:1px solid #6fb6ff"><span class="ic">🔵</span><div><b>Aujourd’hui, pour l’instant</b><br>
+    ${Object.keys(AXES).map(k => `${AXES[k].nom} <b style="color:${r[k]>=a[k]-5?"var(--good)":"var(--warn)"}">${r[k]}</b> <span class="muted">(semaine ${Math.round(a[k])})</span>`).join(" · ")}
+    ${bas.length ? `<br>Encore le temps de corriger : ${conseil}` : "<br>Dans la ligne de votre semaine, continuez comme ça."}
+    <br><small class="muted">La journée entre dans la moyenne à 21 h, une fois les repas notés.</small></div></div>`;
+}
 function verdict(now, before, label){
   if(!now) return `<div class="verdict flat"><span class="ic">✍️</span><div>Pas encore de données cette semaine.</div></div>`;
   if(!before) return `<div class="verdict flat"><span class="ic">⏳</span><div>Moyenne ${label} : <b>${Math.round(now)}</b>. Il faut une semaine de plus pour comparer.</div></div>`;
   const d = now - before;
   if(d > 3) return `<div class="verdict good"><span class="ic">↗️</span><div><b>Vous vous rapprochez de l’objectif</b><br>${Math.round(before)} → ${Math.round(now)} par rapport à la semaine d’avant.</div></div>`;
-  if(d < -3) return `<div class="verdict bad"><span class="ic">↘️</span><div><b>Vous vous éloignez de l’objectif</b><br>${Math.round(before)} → ${Math.round(now)} par rapport à la semaine d’avant.</div></div>`;
+  if(d < -3 && now >= 70) return `<div class="verdict flat"><span class="ic">➡️</span><div><b>Un peu moins bien que la semaine d’avant, mais toujours dans le vert</b><br>${Math.round(before)} → ${Math.round(now)}. Rien d’inquiétant.</div></div>`;
+  if(d < -3) return `<div class="verdict bad"><span class="ic">↘️</span><div><b>Moins bien que la semaine d’avant</b><br>${Math.round(before)} → ${Math.round(now)}. Le petit pas du jour, dans la Saisie, aide à remonter.</div></div>`;
   return `<div class="verdict flat"><span class="ic">➡️</span><div><b>Stable</b><br>${Math.round(before)} → ${Math.round(now)} par rapport à la semaine d’avant.</div></div>`;
 }
 
 function rBilan(){
-  const t = today(), a = avg(t,7), b = avg(addDays(t,-7),7);
+  // la journée en cours n’est comptée qu’à partir de 21 h : le matin, elle ferait baisser la moyenne pour rien
+  const t = new Date().getHours() >= 21 ? today() : addDays(today(),-1), a = avg(t,7), b = avg(addDays(t,-7),7);
   let min = 0, marche = 0, piscine = 0, repas = 0, km = 0; const agg = {};
   for(let i=0;i<7;i++){ const s = addDays(t,-i); if(!D[s]) continue; const x = day(s);
     min += x.marche+x.piscine+x.autre; marche += x.marche; km += x.marches.reduce((t,w)=>t+walkKm(w),0); piscine += x.piscine; repas += x.repas.filter(Boolean).length;
@@ -1869,6 +1885,7 @@ function rBilan(){
         const n = niveau(a[k]);
         return `<div class="score" data-detailw="${k}" style="background:${n.bg};cursor:pointer">${ring(a[k], n.c, ar.replace(/<[^>]+>/g,"").trim())}<small>${AXES[k].nom}<br><span style="color:${n.c};font-weight:600">${n.t}</span></small></div>`;}).join("")}</div>
       ${verdict(a.global, b&&b.global, "globale")}
+      ${enCoursSemaine(a)}
       <div style="display:flex;justify-content:space-between;margin-top:12px"><span>🚶 <b>${min} min</b> d’activité</span><span class="muted">objectif ${S.actif} min</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <p class="muted" style="margin:4px 0 0;font-size:14px">Marche ${marche} min${km?" ("+fmt(km,1)+" km)":""} · Piscine ${piscine} min · ${repas} marche${repas>1?"s":""} après repas<br>${a.n} jour${a.n>1?"s":""} renseigné${a.n>1?"s":""} sur 7 · 👆 touchez un score pour le détail</p>`
@@ -2257,7 +2274,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 80</p>`;
+  <p class="muted" style="text-align:center">Version 82</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
