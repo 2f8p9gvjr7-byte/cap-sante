@@ -79,6 +79,10 @@ details.actrub summary::-webkit-details-marker{display:none}
 .saipli>summary::-webkit-details-marker{display:none}
 .saipli[open]>summary{border-color:var(--teal);margin-bottom:8px}
 .saipli .chev{font-size:24px;color:var(--teal)}
+#undo{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:40;display:none;align-items:center;gap:10px;background:#24365f;border:1px solid var(--teal);border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px #0008;font-size:16px}
+#undo.on{display:flex}
+#undo span{flex:1}
+#undo button{border:0;background:var(--teal);color:#0d1730;font:inherit;font-weight:800;border-radius:10px;padding:8px 14px}
 .bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .bbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
 .bbtn small{color:var(--muted);font-size:12px}
@@ -870,6 +874,13 @@ function glyph(id, c){
   return '<svg viewBox="0 0 34 40" width="30" height="34" aria-hidden="true">' + (sh[id] || sh.eau) + '</svg>';
 }
 const repasDeLHeure = h => h < 10.5 ? "pdj" : h < 15 ? "dej" : h < 18 ? "enc" : "din";
+function annulable(txt, ts){
+  let t = document.getElementById("undo");
+  if(!t){ t = document.createElement("div"); t.id = "undo"; document.body.append(t); }
+  t.innerHTML = `<span>${txt}</span><button>Annuler</button>`; t.className = "on";
+  t.querySelector("button").onclick = () => { t.className = ""; boisSuppr(ts); };
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 5000);
+}
 function boisAjout(type, ml, ts){
   const d = BOIS[type]; if(!d || !(ml>0)) return;
   const now = new Date(), t = ts || (cur===today() ? Date.now() : parse(cur).getTime() + 12*3600e3 + (day(cur).boissons||[]).length*60e3);
@@ -879,6 +890,7 @@ function boisAjout(type, ml, ts){
       x.j = x.j || {}; (x.j[m] = x.j[m] || []).push({f:d.fd, g:Math.round(ml), bv:t}); }
   });
   S.bLast = S.bLast || {}; S.bLast[type] = Math.round(ml); save();
+  annulable(`✓ ${esc(d.n)} ${Math.round(ml)} ml ajouté`, t);
 }
 function boisModif(ts, ml){ edit(x => { const e = (x.boissons||[]).find(e => e.ts===ts); if(!e) return; e.ml = Math.round(ml);
   Object.values(x.j||{}).forEach(a => a.forEach(it => { if(it.bv===ts) it.g = Math.round(ml); })); }); }
@@ -898,7 +910,7 @@ function htmlBoissons(x){
   const ancien = !arr.length && x.eauMl ? `<p class="muted" style="margin:6px 0 0;font-size:14px">Total noté à l’ancienne : ${fmt(x.eauMl,0)} ml. Dès la première boisson ajoutée ici, c’est la liste qui compte.</p>` : "";
   const sel = BSEL ? (() => { const d = BOIS[BSEL.type]; return `<div class="card" style="border:1px solid var(--teal)">
       <div style="display:flex;align-items:center;gap:10px">${glyph(d.id,d.c)}<b style="font-size:18px">${esc(d.n)}</b></div>
-      <div class="chips" style="margin:10px 0">${d.p.map(([v,l])=>`<button class="chip ${BSEL.ml===v?"on":""}" data-bml="${v}">${l} · ${v} ml</button>`).join("")}</div>
+      <div class="chips" style="margin:10px 0;flex-wrap:wrap">${d.p.map(([v,l])=>`<button class="chip ${BSEL.ml===v?"on":""}" data-bml="${v}" style="white-space:nowrap">${l} · ${v} ml</button>`).join("")}</div>
       <div style="display:flex;align-items:center;gap:8px"><input id="bIn" type="text" inputmode="numeric" value="${BSEL.ml}" style="width:110px;padding:8px;font-size:20px;font-weight:700;text-align:center;border:1px solid var(--line);border-radius:10px"><span>ml</span>
         ${d.k<1?`<small class="muted">compte ${Math.round(BSEL.ml*d.k)} ml d’eau</small>`:""}</div>
       ${d.fd?`<p class="muted" style="margin:8px 0 0;font-size:14px">Compte aussi dans les sucres et calories (ajouté au repas de l’heure).</p>`:""}
@@ -916,7 +928,7 @@ function htmlBoissons(x){
         ${pct<100?`<small class="muted">encore ${fmt(S.eau-ml,0)} ml</small>`:""}</div>
     </div>
     ${ancien}
-    <button class="btn" data-bq="1" style="margin-top:12px">💧 + Eau ${last} ml</button>
+    ${BSEL ? "" : `<button class="btn" data-bq="1" style="margin-top:12px">💧 + Eau ${last} ml</button>`}
   </div>
   ${sel}
   <div class="card">
@@ -2274,7 +2286,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 82</p>`;
+  <p class="muted" style="text-align:center">Version 83</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
