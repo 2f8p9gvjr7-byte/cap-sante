@@ -1199,7 +1199,18 @@ function mealHTML(x, m){
 }
 function bindMeal(root){
   root.querySelectorAll("[data-addm]").forEach(b => b.onclick = () => openSearch(b.dataset.addm));
-  root.querySelectorAll("[data-habm]").forEach(sel => sel.onchange = () => { const f = sel.value; if(!f) return; openQty(sel.dataset.habm, f, derniereQte(f), -1); });
+  root.querySelectorAll("[data-habm]").forEach(sel => sel.onchange = () => { const f = sel.value, m = sel.dataset.habm; if(!f) return;
+    if(f.startsWith("plat:")){ const pl = (S.plats||[]).find(p => "plat:"+p.id===f); if(!pl) return;
+      const ok = pl.items.filter(it => FOODS[it.f]);
+      editJ(x => { (x.j[m] = x.j[m]||[]).push(...ok.map(it => ({f:it.f, g:it.g}))); }); openMeal(m); return; }
+    openQty(m, f, derniereQte(f), -1); });
+  root.querySelectorAll("[data-savplat]").forEach(b => b.onclick = () => {
+    const m = b.dataset.savplat, items = (day(cur).j[m]||[]).filter(it => FOODS[it.f] && !it.bv).map(it => ({f:it.f, g:it.g}));
+    if(items.length < 2) return;
+    const n = (prompt("Nom du plat (par ex. « Ma salade thon-œuf ») :", "") || "").trim(); if(!n) return;
+    S.plats = (S.plats||[]).filter(p => p.n.toLowerCase() !== n.toLowerCase()).concat([{id:"pl"+Date.now().toString(36), n, items}]); save();
+    const t = platNutri({items});
+    alert("🍲 « "+n+" » est enregistré.\n\n"+Math.round(t.g)+" g · "+Math.round(t.kcal)+" kcal\nGlucides "+fmt(t.gluc,0)+" g (sucres "+fmt(t.suc,0)+" g) · graisses saturées "+fmt(t.ags,1)+" g · sel "+fmt(t.sel,1)+" g\n\nRetrouvez-le dans « ⭐ Choisir dans mes habituels » de n’importe quel repas, et le détail complet dans Réglages → Mes plats."); });
   root.querySelectorAll("[data-copym]").forEach(b => b.onclick = () => { const m = b.dataset.copym, lm = lastMeal(m); if(lm){ editJ(x => { x.j[m] = JSON.parse(JSON.stringify(lm.items)); }); render(); openMeal(m); } });
   root.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { if(dragJustEnded) return; const [m,i] = b.dataset.edit.split(":"); const it = day(cur).j[m][+i]; openQty(m, it.f, it.g, +i); });
   dragSort(root);
@@ -1253,12 +1264,28 @@ function derniereQte(f){
   for(const k of ks){ for(const a of Object.values((D[k]||{}).j||{})){ for(let i=a.length-1;i>=0;i--) if(a[i].f===f && !a[i].bv) return a[i].g; } }
   return FOODS[f] ? FOODS[f].por[0][1] : 100;
 }
+/* valeurs nutritionnelles d’un plat, comme l’étiquette d’un plat préparé */
+function platNutri(pl){
+  const K = ["kcal","prot","gluc","suc","fib","lip","ags","sel"], t = {g:0}; K.forEach(k => t[k] = 0);
+  pl.items.forEach(it => { const f = FOODS[it.f]; if(!f) return; t.g += it.g; K.forEach(k => t[k] += (f[k]||0)*it.g/100); });
+  return t;
+}
+function etiquettePlat(pl){
+  const t = platNutri(pl), c = v => t.g ? v*100/t.g : 0;
+  const L = [["Énergie","kcal",0,"kcal"],["Matières grasses","lip",1,"g"],["dont saturées","ags",1,"g"],["Glucides","gluc",1,"g"],["dont sucres","suc",1,"g"],["Fibres","fib",1,"g"],["Protéines","prot",1,"g"],["Sel","sel",2,"g"]];
+  return `<table style="width:100%;border-collapse:collapse;font-size:15px;margin:6px 0">
+    <tr class="muted" style="font-size:13px"><td></td><td style="text-align:right">Le plat (${fmt(t.g,0)} g)</td><td style="text-align:right">Pour 100 g</td></tr>
+    ${L.map(([n,k,d,u]) => `<tr style="border-top:1px solid var(--line)"><td style="padding:5px 0;${n.startsWith("dont")?"padding-left:12px;color:var(--muted)":""}">${n}</td><td style="text-align:right"><b>${fmt(t[k],d)}</b> ${u}</td><td style="text-align:right">${fmt(c(t[k]),d)} ${u}</td></tr>`).join("")}
+  </table>`;
+}
 function choixHabituels(m){
   const hab = habituels(15), prod = (S.perso||[]).map(p => p.id).filter(id => FOODS[id] && !hab.includes(id));
-  if(!hab.length && !prod.length) return "";
+  const plats = (S.plats||[]).slice().sort((a,b) => a.n.localeCompare(b.n));
+  if(!hab.length && !prod.length && !plats.length) return "";
   const opt = id => `<option value="${id}">${esc(FOODS[id].n)}</option>`;
   return `<select data-habm="${m}" style="width:100%;margin:0 0 8px;padding:12px;font:inherit;font-size:17px;border:1px solid var(--teal);border-radius:12px;background:var(--bg);color:var(--ink)">
     <option value="">⭐ Choisir dans mes habituels…</option>
+    ${plats.length ? `<optgroup label="🍲 Mes plats">${plats.map(p=>`<option value="plat:${esc(p.id)}">🍲 ${esc(p.n)} · ${Math.round(platNutri(p).kcal)} kcal</option>`).join("")}</optgroup>` : ""}
     ${hab.length ? `<optgroup label="Les plus souvent">${hab.map(opt).join("")}</optgroup>` : ""}
     ${prod.length ? `<optgroup label="Mes produits (scannés)">${prod.sort((a,b)=>FOODS[a].n.localeCompare(FOODS[b].n)).map(opt).join("")}</optgroup>` : ""}
   </select>`;
@@ -1268,6 +1295,7 @@ function openMeal(m){
   document.body.style.overflow = "hidden";
   ov.innerHTML = `<div class="top"><button id="ovx" class="bk">‹ Retour</button><b style="flex:1;text-align:center">${MEALS.find(z=>z[0]===m)[1]}</b><span style="width:70px;text-align:right" class="muted">${n?Math.round(mt.kcal)+" kcal":""}</span></div>
     <div class="body"><div class="card meal" style="margin-top:12px">${mealHTML(x, m)}</div>
+    ${(x.j[m]||[]).filter(it=>FOODS[it.f]&&!it.bv).length >= 2 ? `<button class="btn sec" data-savplat="${m}" style="margin:0 0 12px">🍲 Enregistrer ce repas comme plat</button>` : ""}
     <div class="tip">🛡️ <b>Ajoutez les aliments dans l’ordre où vous les mangez.</b> Les légumes puis les protéines mangés <b>avant</b> le sucré ralentissent l’arrivée du sucre dans le sang. Pour changer l’ordre, <b>appuyez longuement</b> sur un aliment puis faites-le glisser. Touchez-le simplement pour changer la quantité, le remplacer ou le supprimer.</div>
     <button class="fini" data-fini="1">✓ Terminé · retour à la saisie</button></div>`;
   ov.classList.add("on");
@@ -2267,6 +2295,14 @@ function rReglages(){
       <div id="pInfo"></div>`
       : `<p class="muted" style="margin:0">Aucun pour l’instant. Ils s’ajoutent quand vous scannez un code-barres ou lisez une étiquette.</p>`}
   </div>
+  <div class="card">
+    <h2>🍲 Mes plats <small class="muted" style="font-weight:400">${(S.plats||[]).length}</small></h2>
+    ${(S.plats||[]).length ? `<select id="plSel" style="width:100%;padding:12px;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)">
+        <option value="">Voir ou supprimer un plat…</option>
+        ${(S.plats||[]).slice().sort((a,b)=>a.n.localeCompare(b.n)).map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join("")}</select>
+      <div id="plInfo"></div>`
+      : `<p class="muted" style="margin:0">Composez un repas (une salade par exemple), puis touchez « 🍲 Enregistrer ce repas comme plat » en bas du repas. Vous pourrez ensuite l’ajouter en un seul appui.</p>`}
+  </div>
   ${det("🎯 Mes objectifs", `
     <label class="f">Sexe <select id="ssexe"><option value="H" ${S.sexe!=="F"?"selected":""}>Homme</option><option value="F" ${S.sexe==="F"?"selected":""}>Femme</option></select></label>
     <p class="muted" style="margin:0">Sert aux seuils du HDL et du tour de taille.</p>
@@ -2286,13 +2322,23 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 83</p>`;
+  <p class="muted" style="text-align:center">Version 85</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
   document.getElementById("seau").onchange = e => { const v = parseInt(e.target.value); if(v>=300 && v<=4000){ S.eau = v; save(); } };
   document.getElementById("skcal").onchange = e => { const v = parseInt(e.target.value); if(v>=1000){ S.kcal = v; save(); } };
   document.getElementById("exp").onclick = exporter;
+  const plSel = document.getElementById("plSel");
+  if(plSel) plSel.onchange = () => {
+    const pl = (S.plats||[]).find(x => x.id===plSel.value), box = document.getElementById("plInfo");
+    if(!pl){ box.innerHTML = ""; return; }
+    box.innerHTML = `<div style="background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px">
+      <b>${esc(pl.n)}</b><div class="muted" style="font-size:14px;margin:4px 0 4px">${pl.items.map(it => FOODS[it.f] ? esc(FOODS[it.f].n)+" "+it.g+" g" : "").filter(Boolean).join(" · ")}</div>
+      ${etiquettePlat(pl)}
+      <button class="btn danger" id="plDel">Supprimer ce plat</button></div>`;
+    document.getElementById("plDel").onclick = () => { if(confirm("Supprimer le plat « "+pl.n+" » ?")){ S.plats = S.plats.filter(x=>x.id!==pl.id); save(); render(); } };
+  };
   const pSel = document.getElementById("pSel");
   if(pSel) pSel.onchange = () => {
     const p = (S.perso||[]).find(x => x.id===pSel.value), box = document.getElementById("pInfo");
