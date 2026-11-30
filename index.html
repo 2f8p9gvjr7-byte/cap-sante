@@ -874,11 +874,11 @@ function glyph(id, c){
   return '<svg viewBox="0 0 34 40" width="30" height="34" aria-hidden="true">' + (sh[id] || sh.eau) + '</svg>';
 }
 const repasDeLHeure = h => h < 10.5 ? "pdj" : h < 15 ? "dej" : h < 18 ? "enc" : "din";
-function annulable(txt, ts){
+function annulable(txt, ts, voir){
   let t = document.getElementById("undo");
   if(!t){ t = document.createElement("div"); t.id = "undo"; document.body.append(t); }
-  t.innerHTML = `<span>${txt}</span><button>Annuler</button>`; t.className = "on";
-  t.querySelector("button").onclick = () => { t.className = ""; boisSuppr(ts); };
+  t.innerHTML = `<span>${txt}</span><button>${voir ? "Voir" : "Annuler"}</button>`; t.className = "on";
+  t.querySelector("button").onclick = () => { t.className = ""; voir ? voir() : boisSuppr(ts); };
   clearTimeout(t._h); t._h = setTimeout(() => t.className = "", 5000);
 }
 function boisAjout(type, ml, ts){
@@ -1812,6 +1812,8 @@ function openQty(meal, fid, grams, idx){
         <button class="btn" id="ok">${idx>=0?"Enregistrer":"Ajouter"}</button>
         ${idx>=0?`<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" id="mvUp" style="margin:0" ${idx===0?"disabled":""}>↑ Mangé plus tôt</button><button class="btn sec" id="mvDn" style="margin:0" ${idx>=(day(cur).j[meal]||[]).length-1?"disabled":""}>↓ Mangé plus tard</button></div>
         <button class="btn sec" id="repl" style="margin-top:10px">🔄 Remplacer par un autre aliment</button>
+        <p class="muted" style="margin:12px 0 4px">↪️ Déplacer vers un autre repas :</p>
+        <div class="chips" style="flex-wrap:wrap">${MEALS.filter(([k])=>k!==meal).map(([k])=>`<button class="chip" data-move="${k}">${BULLES[k].ico} ${BULLES[k].nom}</button>`).join("")}</div>
         <button class="btn danger" id="del">Supprimer</button>`:""}
       </div>
     </div>`;
@@ -1832,6 +1834,10 @@ function openQty(meal, fid, grams, idx){
     const mv = d => { editJ(x => { const a = x.j[meal]; const j = idx+d; if(j<0||j>=a.length) return; [a[idx],a[j]] = [a[j],a[idx]]; }); render(); openMeal(meal); };
     if(idx>=0){ document.getElementById("mvUp").onclick = () => mv(-1); document.getElementById("mvDn").onclick = () => mv(1); }
     if(idx>=0) document.getElementById("repl").onclick = () => openSearch(meal, {idx, g, n:f.n});
+    if(idx>=0) ov.querySelectorAll("[data-move]").forEach(b => b.onclick = () => {
+      const dest = b.dataset.move;
+      editJ(x => { const [it] = x.j[meal].splice(idx, 1); if(it){ x.j[dest] = x.j[dest]||[]; x.j[dest].push(it); } });
+      openMeal(meal); annulable(`↪️ ${esc(f.n)} déplacé vers ${BULLES[dest].nom}`, null, () => openMeal(dest)); });
     if(idx>=0) document.getElementById("del").onclick = () => { editJ(x => { x.j[meal].splice(idx,1); }); render(); openMeal(meal); };
   };
   draw();
@@ -2322,7 +2328,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 85</p>`;
+  <p class="muted" style="text-align:center">Version 86</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
