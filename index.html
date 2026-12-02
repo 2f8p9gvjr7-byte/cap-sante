@@ -485,7 +485,9 @@ function registerPerso(){
   persoIds.forEach(k => { if(FOODS[k] && FOODS[k].c==="Mes produits") delete FOODS[k]; });
   persoIds = (S.perso||[]).map(p => p.id);
   (S.perso||[]).forEach(p => { FOODS[p.id] = {id:p.id, n:p.n, c:"Mes produits", kcal:+p.kcal||0, prot:+p.prot||0, gluc:+p.gluc||0, suc:+p.suc||0, fib:+p.fib||0, lip:+p.lip||0, ags:+p.ags||0, sel:+p.sel||0,
-    por:[[p.pl||"1 portion", +p.pg||100], ["100 g",100]], o:Object.assign({}, p.o3?{o3:1}:{}, p.ig?{ig:0.5}:{}), lib: typeof p.lib==="number" ? p.lib : (p.lib?1:0)}; });
+    por: (() => { const pg = +p.pg||100, pl = p.pl||"1 portion", out = [[pl, pg]];
+      if(/portion/.test(pl)) out.push(["2 portions", 2*pg]);
+      if(pg!==100) out.push(["100 g",100]); return out; })(), o:Object.assign({}, p.o3?{o3:1}:{}, p.ig?{ig:0.5}:{}), lib: typeof p.lib==="number" ? p.lib : (p.lib?1:0)}; });
 }
 registerPerso();
 /* Table Ciqual (Anses) : ~3 300 aliments, chargée seulement quand on cherche.
@@ -1764,6 +1766,7 @@ function openLabel(meal, d){
     if(!n) n = prompt("Nom du produit (pour le retrouver la prochaine fois) :", "") || ("Produit du " + new Date().toLocaleDateString("fr-FR"));
     const pg = parseInt(document.getElementById("lbPg").value);
     if(mode==="portion" && !(pg>0)){ alert("Indiquez le poids de la portion (écrit en haut de la colonne, ex. 320 g)."); return; }
+    if(mode==="portion" && !confirm("Vous avez choisi « 1 portion » : les chiffres recopiés sont bien ceux de la colonne « par portion de "+pg+" g » ?\n\nSi l’étiquette dit « pour 100 g », touchez Annuler puis choisissez « Pour 100 g ».")) return;
     const k = mode==="portion" ? 100/pg : 1;
     const p = {id:"u_"+(d.code||Date.now().toString(36)), n, code:d.code||""};
     let ok = true;
@@ -2328,7 +2331,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 86</p>`;
+  <p class="muted" style="text-align:center">Version 87</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
