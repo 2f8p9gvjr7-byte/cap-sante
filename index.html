@@ -1732,7 +1732,8 @@ function openLabel(meal, d){
       ${coche("ig","Riche en glucides rapides","pain blanc, biscuits, pâtes, riz blanc…")}
       <p class="muted" style="margin:6px 0 0;font-size:14px">Si vous ne touchez à rien, l’app compte la moitié des sucres comme ajoutés.</p>
     </details>
-    <button class="btn" id="lbOk">Enregistrer et ajouter au repas</button>
+    <p class="muted" style="margin:6px 0 8px">À l'étape suivante, vous choisirez la quantité mangée (1, 2 ou 3 portions, ou les grammes).</p>
+    <button class="btn" id="lbOk">Enregistrer · choisir la quantité ›</button>
   </div></div>`;
   ov.classList.add("on");
   const setMode = m => { mode = m; ov.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", b.dataset.mode===m));
@@ -2332,7 +2333,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 88</p>`;
+  <p class="muted" style="text-align:center">Version 89</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
