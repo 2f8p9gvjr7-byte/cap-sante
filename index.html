@@ -811,6 +811,15 @@ function htmlQuick(x){ const jr = hasJournal(x); return `
   </div>`; }
 
 /* ---------- Tableau de bord : uniquement les résultats ---------- */
+/* flèche : ce jour comparé à la moyenne des 7 jours précédents notés (au moins 3) */
+function tendance7(a){
+  if(cur===today() && new Date().getHours() < 21) return "";
+  const v = []; for(let i=1;i<=7;i++){ const k = addDays(cur,-i); if(hasData(D[k])) v.push(score(day(k))[a]); }
+  if(v.length < 3) return "";
+  const d = score(day(cur))[a] - v.reduce((s,n)=>s+n,0)/v.length;
+  const [t,c] = d >= 5 ? ["↑ mieux que d’habitude","var(--good)"] : d <= -5 ? ["↓ moins bien que d’habitude","var(--warn)"] : ["= comme d’habitude","var(--muted)"];
+  return `<br><span style="color:${c};font-size:12px;line-height:1.2;display:inline-block;margin-top:2px">${t}</span>`;
+}
 function rJour(){
   const x = day(cur), r = score(x), filled = hasData(D[cur]), t = totals(x), jr = hasJournal(x);
   const ml = eauMl(x), act = (x.marches||[]).reduce((s,w)=>s+walkMin(w),0) + x.piscine + x.autre + sportMin(x);
@@ -826,15 +835,16 @@ function rJour(){
       ${cur===today()?`<div><span style="color:#6fb6ff;font-weight:700">● journée en cours</span> : rien de négatif, la marche et les fibres feront monter le score</div>`:""}
     </div>
     <div style="height:10px"></div>
-    ${filled ? `<div class="scores">${Object.keys(AXES).map(a=>{ const n = enCours(x, a, r[a]) || niveau(r[a]); return `<div class="score" data-detail="${a}" style="background:${n.bg};cursor:pointer">${ring(r[a], n.c)}<small>${AXES[a].nom}<br><span style="color:${n.c};font-weight:600">${n.t}</span></small></div>`; }).join("")}</div>
-    <p class="muted" style="margin:8px 0 0;font-size:14px">👆 Touchez un score pour voir le détail.</p>`
+    ${filled ? `<div class="scores">${Object.keys(AXES).map(a=>{ const n = enCours(x, a, r[a]) || niveau(r[a]); return `<div class="score" data-detail="${a}" style="background:${n.bg};cursor:pointer">${ring(r[a], n.c)}<small>${AXES[a].nom}<br><span style="color:${n.c};font-weight:600">${n.t}</span>${tendance7(a)}</small></div>`; }).join("")}</div>
+    <p class="muted" style="margin:8px 0 0;font-size:14px">👆 Touchez un score pour voir le détail.</p>
+    <p class="muted" style="margin:4px 0 0;font-size:13px">Ces scores reflètent vos habitudes du jour, pas vos analyses de sang.</p>`
     : `<p class="muted" style="margin:0">Rien de noté pour ce jour. Remplissez l’onglet <b>✍️ Saisie</b> : repas, activité, eau…</p>
        <button class="btn" id="goSaisie">Aller à la saisie</button>`}
   </div>
   ${filled ? `<div class="card">
     <h2>Repères du jour</h2>
-    <div class="row"><div class="lbl">🚶 Activité</div><b>${act ? act+" min" : `<span class="muted" style="font-weight:400">pas encore notée</span>`}</b></div>
-    <div class="row"><div class="lbl">💧 Eau</div><b style="color:${!ml?"var(--muted)":ml>=S.eau?"var(--good)":"var(--warn)"};${!ml?"font-weight:400":""}">${ml ? fmt(ml,0)+" / "+fmt(S.eau,0)+" ml" : "pas encore notée"}</b></div>
+    <div class="nut">${nutBar("🚶 Activité", act, 30, "min", 0, true).replace(" / 30 min"," / repère 30 min")}</div>
+    <div class="nut">${nutBar("💧 Eau", ml, S.eau, "ml", 0, true)}</div>
     ${jr ? NUTS.map(k => `<button class="nutbtn" data-nut="${k}"><div class="nut">${nutBar(NUTDEF[k].l+" ›", NUTDEF[k].tot(t), NUTDEF[k].lim(), NUTDEF[k].u, NUTDEF[k].dec, !!NUTDEF[k].obj)}</div></button>`).join("")
       + `<p class="muted" style="margin:0">👆 Touchez une ligne pour voir d’où ça vient.</p>`
       : `<p class="muted" style="margin:6px 0 0">Notez vos repas dans <b>✍️ Saisie</b> pour voir calories, sucres ajoutés, graisses saturées, sel et fibres.</p>`}
@@ -1194,7 +1204,7 @@ function nutBar(label, v, lim, unit, dec=0, goodIfAbove=false){
   const over = goodIfAbove ? false : v>lim;
   // vert = bien en dessous du max, orange = on s’en approche (80 % et plus), rouge = dépassé
   const coul = goodIfAbove ? "var(--good)" : over ? "var(--bad)" : v >= lim*0.8 ? "var(--warn)" : "var(--good)";
-  return `<span>${label}</span><span><b>${fmt(v,dec)}</b> / ${goodIfAbove?"":"max "}${fmt(lim,0)} ${unit}</span><div class="bar ${over?"over":""}"><i style="width:${pct}%;background:${coul}"></i></div>`;
+  return `<span>${label}</span><span>${goodIfAbove && v>=lim ? `<b style="color:var(--good)">✅ atteint</b> · ` : ""}<b>${fmt(v,dec)}</b> / ${goodIfAbove?"":"max "}${fmt(lim,0)} ${unit}</span><div class="bar ${over?"over":""}"><i style="width:${pct}%;background:${coul}"></i></div>`;
 }
 function lastMeal(m){
   for(let i=1;i<=14;i++){ const s = addDays(cur,-i); const d = D[s];
@@ -2360,7 +2370,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 92</p>`;
+  <p class="muted" style="text-align:center">Version 93</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
