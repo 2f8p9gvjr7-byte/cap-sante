@@ -1358,6 +1358,19 @@ function tuile(k, b, texte, bas, large){
     <span class="ml">${texte || "<i>+ Ajouter</i>"}</span>
     ${large ? "" : `<span class="mk">${bas || "—"}</span>`}</button>`;
 }
+/* jauges du jour : graisses saturées, sucres, sel, fibres (touchez pour le détail) */
+function jaugesJour(x){
+  if(!hasData(D[cur])) return "";
+  const t = totals(x);
+  const L = [["ags","🧈","Graisses sat."],["lib","🍬","Sucres ajoutés"],["sel","🧂","Sel"],["fib","🌾","Fibres <small class=\"muted\">(à atteindre)</small>"]];
+  return `<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-size:17px">Mes repères du jour</b><small class="muted">touchez pour le détail</small></div>
+    ${L.map(([k,ico,nom]) => { const d = NUTDEF[k], v = d.tot(t), lim = d.lim(), r = v/lim;
+      const c = d.obj ? (r>=1 ? "var(--good)" : "var(--teal)") : (r>1 ? "var(--bad)" : r>=0.8 ? "var(--amber,#f0a83a)" : "var(--good)");
+      return `<button data-nutri="${k}" style="display:block;width:100%;background:none;border:0;color:var(--ink);font:inherit;padding:7px 0;text-align:left">
+        <span style="display:flex;justify-content:space-between;font-size:15px"><span>${ico} ${nom}</span><span><b>${fmt(v,d.dec)}</b><small class="muted"> / ${fmt(lim,d.dec)} g</small></span></span>
+        <span class="bar" style="display:block;height:8px;margin-top:5px"><i style="display:block;height:100%;width:${Math.min(100,Math.round(r*100))}%;background:${c}"></i></span></button>`; }).join("")}
+  </div>`;
+}
 /* ---------- Bas de la page Saisie : mini-scores, petit pas, raccourcis ---------- */
 function miniScores(x){
   if(!hasData(D[cur])) return "";
@@ -1445,9 +1458,11 @@ function rRepas(){
   </div>`)}
   </div>
   ${miniScores(x)}
+  ${jaugesJour(x)}
   ${petitPas(x)}
   ${raccourcis(x)}`;
   app.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => { tab = b.dataset.goto; render(); window.scrollTo(0,0); });
+  app.querySelectorAll("[data-nutri]").forEach(b => b.onclick = () => openNutri(b.dataset.nutri));
   app.querySelectorAll("[data-qwalk]").forEach(b => b.onclick = () => edit(y => { y.marches.push({min:+b.dataset.qwalk, al:"n"}); }));
   app.querySelectorAll("[data-qrep]").forEach(b => b.onclick = () => edit(y => { const i = +b.dataset.qrep; y.repas = y.repas.slice(); y.repas[i] = true; }));
   app.querySelectorAll("[data-copym]").forEach(b => b.onclick = () => { const lm = lastMeal("pdj"); if(lm){ editJ(y => { y.j.pdj = JSON.parse(JSON.stringify(lm.items)); }); render(); } });
@@ -2345,7 +2360,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 91</p>`;
+  <p class="muted" style="text-align:center">Version 92</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
