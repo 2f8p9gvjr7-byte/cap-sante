@@ -698,7 +698,7 @@ function ring(v, col, extra){
 /* Couleur selon la note : vert = bon, orange = moyen, rouge = à améliorer */
 /* Le matin, un score « moyen » sans rien de négatif veut juste dire que la journée n'est pas finie */
 function enCours(x, a, v){
-  if(cur!==today() || v<50 || v>=70) return null;
+  if(cur!==today() || v<50 || v>=70 || new Date().getHours() >= 21) return null;
   if(contributions(x).some(c => (c.e[a]||0) < -0.05)) return null;
   return {c:"#6fb6ff", bg:"rgba(111,182,255,.10)", t:"journée en cours"};
 }
@@ -2370,7 +2370,7 @@ function rReglages(){
   ${det("⚠️ Effacer toutes les données", `
     <p class="muted" style="margin:0 0 8px">Efface tout le journal et les prises de sang de ce téléphone. Faites une sauvegarde avant.</p>
     <button class="btn danger" id="rst">Tout effacer</button>`)}
-  <p class="muted" style="text-align:center">Version 93</p>`;
+  <p class="muted" style="text-align:center">Version 94</p>`;
   document.getElementById("sldl").onchange = e => { S.ldl = +e.target.value; save(); };
   document.getElementById("ssexe").onchange = e => { S.sexe = e.target.value; save(); };
   document.getElementById("sact").onchange = e => { const v = parseInt(e.target.value); if(v>0){ S.actif = v; save(); } };
